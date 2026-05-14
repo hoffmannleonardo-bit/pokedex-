@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pokedex</title>
+    <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+    <h1>Pokedex</h1>
+    <p class="subtitulo">Digite o nome de um Pokemon para pesquisar</p>
+
+    <div class="busca">
+        <input type="text" id="inputPokemon" 
+               placeholder="Ex: pikachu, bulbasaur..." 
+               onkeydown="if (event.key==='Enter') buscar()" />
+        <button onclick="buscar()">Buscar</button>
+    </div>
+
+    <div id="resultado"></div>
+
+    <script>
+        async function buscar() {
+            const nomeInput = document.getElementById('inputPokemon').value.trim();
+            const div = document.getElementById('resultado');
+
+            if (!nomeInput) {
+                div.innerHTML = '<div class="erro">Digite o nome!</div>';
+                return;
+            }
+
+            div.innerHTML = '<div class="carregando">Buscando...</div>';
+
+            try {
+                const resposta = await fetch(`/api/pokemon/${nomeInput}`);
+                const dados = await resposta.json();
+
+                if (!resposta.ok) {
+                    // CORREÇÃO: Usando crases para o template literal
+                    div.innerHTML = `<div class="erro">${dados.erro}</div>`;
+                    return;
+                }
+
+                // CORREÇÃO: Usando crases dentro do map
+                const tiposHTML = dados.tipos
+                    .map((t) => `<span class="tipo ${t}">${t}</span>`)
+                    .join('');
+
+                div.innerHTML = `
+                    <div class="card">
+                        <img src="${dados.imagem}" alt="${dados.nome}" />
+                        <h2 style="text-transform: capitalize;">${dados.nome}</h2>
+                        <p class="numero">#${String(dados.id).padStart(3, '0')}</p>
+                        <div class="tipos">${tiposHTML}</div>
+                        <div class="info-grid" style="margin-top: 15px;">
+                            <div class="info-item">
+                                <strong>Altura:</strong> <span>${dados.altura}</span>
+                            </div>
+                            <div class="info-item">
+                                <strong>Peso:</strong> <span>${dados.peso}</span>
+                            </div>
+                        </div>
+                        <div class="habilidades" style="margin-top: 10px;">
+                            <strong>Habilidades:</strong><br>
+                            ${dados.habilidades.join(', ')}
+                        </div>
+                    </div>`;
+            } catch (e) {
+                div.innerHTML = '<div class="erro">Erro ao conectar com o servidor.</div>';
+            }
+        }
+    </script>
+</body>
+</html>
